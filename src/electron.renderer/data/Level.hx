@@ -380,7 +380,7 @@ class Level {
 
 	function setJsonCache(json:ldtk.Json.LevelJson, skipHeader:Bool) {
 		_cachedJson = {
-			str: ui.ProjectSaver.jsonStringify(_project, json, skipHeader ),
+			str: ProjectSerializer.jsonStringify(_project, json, skipHeader ),
 			json: json,
 		}
 	}

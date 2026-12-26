@@ -1,0 +1,23 @@
+# LDtk command line tool (plain Node.js, no Electron)
+-cp src/externs
+-cp src/electron.common
+-cp src/electron.renderer
+
+-lib heaps
+-lib castle
+-lib deepnightLibs
+-lib hxnodejs
+-lib electron
+-lib ldtk-haxe-api
+-lib heaps-aseprite
+-lib uuid
+
+# Must come last, even after libs: its files replace the editor UI classes used by the "data" package
+-cp src/cli
+
+-D editor
+-D cli
+
+-main Cli
+-dce full
+-js app/extraFiles/cli/ldtk-cli.js

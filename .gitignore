@@ -22,6 +22,7 @@ app/assets/main.js
 app/assets/main.js.map
 app/assets/css/app.css
 app/assets/js/renderer.js
+app/extraFiles/cli/ldtk-cli.js
 app/assets/js/*.map
 app/nwjs/hide-plugin.js
 

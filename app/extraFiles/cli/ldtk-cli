@@ -1,0 +1,11 @@
+#!/bin/sh
+# Runs ldtk-cli.js with Node.js. Can be symlinked anywhere.
+self="$0"
+while [ -L "$self" ]; do
+	target="$(readlink "$self")"
+	case "$target" in
+		/*) self="$target" ;;
+		*) self="$(dirname "$self")/$target" ;;
+	esac
+done
+exec node "$(dirname "$self")/ldtk-cli.js" "$@"

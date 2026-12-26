@@ -10,6 +10,7 @@
 	"extraFiles": [
 		"extraFiles/embedAtlas",
 		"extraFiles/changelogImg",
+		"extraFiles/cli",
 		"extraFiles/samples",
 		{
 			"from": "extraFiles/README.txt",

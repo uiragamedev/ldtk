@@ -173,7 +173,7 @@ class Project {
 	}
 
 	public inline function isBackup() {
-		return ui.ProjectSaver.isBackupFile(filePath.full);
+		return ProjectSerializer.isBackupFile(filePath.full);
 	}
 
 	public inline function isSample() {
@@ -854,7 +854,8 @@ class Project {
 			img.base64 = null;
 			img.bytes = null;
 			img.pixels.dispose();
-			img.tex.dispose();
+			if( img.tex!=null )
+				img.tex.dispose();
 			imageCache.remove(relPath);
 		}
 	}
@@ -882,6 +883,12 @@ class Project {
 	}
 
 
+	/** The command line tool has no GPU: it only needs decoded pixels. **/
+	static inline function createTexture(pixels:hxd.Pixels) : Null<h3d.mat.Texture> {
+		return #if cli null #else h3d.mat.Texture.fromPixels(pixels) #end;
+	}
+
+
 	public function getOrLoadEmbedImage(id:ldtk.Json.EmbedAtlas) : Null<data.DataTypes.CachedImage> {
 		try {
 			var cacheId = EMBED_CACHED_IMAGE_PREFIX + Std.string(id);
@@ -899,7 +906,7 @@ class Project {
 				pixels.convert(RGBA);
 
 				var base64 = haxe.crypto.Base64.encode(bytes);
-				var texture = h3d.mat.Texture.fromPixels(pixels);
+				var texture = createTexture(pixels);
 
 				imageCache.set( cacheId, {
 					fileName: fp.fileWithExt,
@@ -932,7 +939,7 @@ class Project {
 				// Create sub tile cache
 				var subPixels = cachedImg.pixels.sub(x, y, w, h);
 				var pngBytes = subPixels.clone().toPNG();
-				var tex = h3d.mat.Texture.fromPixels(subPixels);
+				var tex = createTexture(subPixels);
 				var b64 = haxe.crypto.Base64.encode(pngBytes);
 				imageCache.set( thumbnailPath, {
 					fileName: cachedImg.fileName,
@@ -970,7 +977,7 @@ class Project {
 				}
 				App.LOG.add("cache", " -> pixels "+pixels.width+"x"+pixels.height);
 				pixels.convert(RGBA);
-				var texture = h3d.mat.Texture.fromPixels(pixels);
+				var texture = createTexture(pixels);
 				imageCache.set( relPath, {
 					fileName: dn.FilePath.extractFileWithExt(relPath),
 					relPath: relPath,
@@ -1002,7 +1009,7 @@ class Project {
 				// Create sub tile cache
 				var subPixels = cachedImg.pixels.sub(x, y, w, h);
 				var pngBytes = subPixels.clone().toPNG();
-				var tex = h3d.mat.Texture.fromPixels(subPixels);
+				var tex = createTexture(subPixels);
 				var b64 = haxe.crypto.Base64.encode(pngBytes);
 				imageCache.set( thumbnailPath, {
 					fileName: cachedImg.fileName,
