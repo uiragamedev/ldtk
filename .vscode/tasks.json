@@ -139,6 +139,36 @@
 		},
 
 		{
+			"label": "Check for LDtk updates",
+			"type": "shell",
+			"command": "./scripts/update-fork.sh --check",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": [],
+			"presentation": {
+				"reveal": "always",
+				"panel": "dedicated",
+				"clear": true
+			}
+		},
+
+		{
+			"label": "Update fork from official LDtk",
+			"type": "shell",
+			"command": "./scripts/update-fork.sh",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": [],
+			"presentation": {
+				"reveal": "always",
+				"panel": "dedicated",
+				"clear": true
+			}
+		},
+
+		{
 			"type": "haxe",
 			"args": "active configuration",
 			"problemMatcher": [
