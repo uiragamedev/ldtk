@@ -6,6 +6,7 @@
 - Fixed a potential infinite loop with empty identifiers
 - On macOS, CTRL+Left click should now behave like Right Clicking for editing tools and open context menus
 - Added `ne`,`nw`,`se`,`sw` corners directions for `Level.__neighbours` in JSON
+- Fixed backslashes being duplicated on each save in String and FilePath fields
 
 # 1.5.2
 

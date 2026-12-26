@@ -37,7 +37,7 @@ class FieldInstance {
 			for( jsonVal in JsonTools.readArray(json.realEditorValues) ) {
 				var val = JsonTools.readEnum(ValueWrapper, jsonVal, true);
 
-				if( fi.def.type==F_Text ) // Restore end-of-lines
+				if( fi.def.type==F_Text || fi.def.type==F_String || fi.def.type==F_Path ) // Restore end-of-lines and backslashes (see toJson)
 					switch val {
 						case null:
 						case V_String(v):
