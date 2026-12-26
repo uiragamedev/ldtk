@@ -27,6 +27,8 @@ class Editor extends Page {
 
 	public var ge : GlobalEventDispatcher;
 	public var watcher : misc.FileWatcher;
+	var diskState = new misc.DiskState();
+	static var reloadedLevelIid : Null<String>; // level to show again after reloading from disk
 	public var project : data.Project;
 	public var curWorldIid : String;
 	public var curLevelId : Int;
@@ -75,6 +77,7 @@ class Editor extends Page {
 
 		// Events
 		App.ME.jBody
+			.off(".client") // a previous Editor might not be disposed yet
 			.on("mouseup.client", function(_) onMouseUp() )
 			.on("mouseleave.client", function(_) onMouseUp() );
 
@@ -108,6 +111,7 @@ class Editor extends Page {
 		settings.v.showDetails = true;
 
 		selectProject(p);
+		diskState.remember(project);
 
 		// Suggest backups
 		if( project.recommendsBackup() && !project.hasFlag(IgnoreBackupSuggest) ) {
@@ -146,9 +150,12 @@ class Editor extends Page {
 			// else
 			// 	N.error('Invalid level index $loadLevelIndex');
 		}
-		else if( settings.v.lastProject!=null ) {
+		else if( reloadedLevelIid!=null || settings.v.lastProject!=null ) {
 			// Auto load last level UID
-			var l = project.getLevelAnywhere( settings.v.lastProject.levelUid );
+			var l = reloadedLevelIid!=null
+				? project.getLevelAnywhere(reloadedLevelIid)
+				: project.getLevelAnywhere( settings.v.lastProject.levelUid );
+			reloadedLevelIid = null;
 			if( l!=null ) {
 				selectWorld(l._world);
 				selectLevel(l);
@@ -1895,8 +1902,24 @@ class Editor extends Page {
 			return;
 		}
 
+		// Check if project files were modified by another program
+		if( !bypasses.exists("diskChanged") && diskState.hasChanged(project) ) {
+			needSaving = true;
+			bypasses.set("diskChanged",true);
+			new ui.modal.dialog.Choice(
+				L.t._("The project files were modified by another program since you opened them.\nSaving now will overwrite these changes."),
+				[
+					{ label:L.t._("Overwrite with my version"), className:"gray", cb:onSave.bind(false, bypasses, onComplete) },
+					{ label:L.t._("Reload from disk (and lose my unsaved changes)"), cb:reloadFromDisk },
+				],
+				L.t._("Project changed on disk")
+			);
+			return;
+		}
+
 		// Save project
 		new ui.ProjectSaver(this, project, (success)->{
+			diskState.remember(project);
 			if( !success )
 				N.error("Saving failed!");
 			else {
@@ -1912,6 +1935,53 @@ class Editor extends Page {
 			if( onComplete!=null )
 				onComplete();
 		});
+	}
+
+
+	/** Offer to reload if another program modified the project files **/
+	function checkDiskChanges() {
+		if( project.isBackup() || isLocked() || ui.Modal.hasAnyOpen() || ui.modal.Progress.hasAny() || curTool.isRunning() )
+			return;
+
+		if( !diskState.hasSettledChange(project) )
+			return;
+
+		var hadUnsavedChanges = needSaving;
+		App.LOG.fileOp("Project was modified by another program (unsaved changes: "+hadUnsavedChanges+")");
+		new ui.modal.dialog.Choice(
+			hadUnsavedChanges
+				? L.t._("The project files were modified by another program.\nWARNING: you have unsaved changes, and reloading will lose them!")
+				: L.t._("The project files were modified by another program."),
+			[
+				{
+					label: hadUnsavedChanges ? L.t._("Reload from disk (and lose my unsaved changes)") : L.t._("Reload from disk"),
+					cb: reloadFromDisk,
+				},
+				{
+					label: L.t._("Keep my version"),
+					className: "gray",
+					cb: ()->{
+						diskState.remember(project); // don't ask again for the same change
+						needSaving = true;
+						updateTitle();
+					}
+				},
+			],
+			L.t._("Project changed on disk"),
+			false
+		);
+	}
+
+	function reloadFromDisk() {
+		// Make sure the file is readable before leaving the current project
+		var path = project.filePath.full;
+		try haxe.Json.parse( NT.readFileString(path) )
+		catch(_) {
+			N.error( L.t._("The project file could not be read. Your current version was kept.") );
+			return;
+		}
+		reloadedLevelIid = curLevel.iid;
+		App.ME.loadProject(path, (p)->if( p==null ) reloadedLevelIid = null);
 	}
 
 
@@ -2590,6 +2660,7 @@ class Editor extends Page {
 
 	override function onAppFocus() {
 		super.onAppFocus();
+		cd.unset("checkDiskChanges");
 		camera.invalidateCache();
 		delayer.addF(disableClicktrap,2);
 	}
@@ -2885,16 +2956,18 @@ class Editor extends Page {
 
 		jMouseCoords.remove();
 
-		App.ME.jCanvas.hide();
 		Boot.ME.s2d.removeEventListener(onHeapsEvent);
 		Tool.clearSelectionMemory();
 		ui.Tileset.clearScrollMemory();
 
-		App.ME.jBody.off(".client");
 		LevelTimeline.disableDebug();
 
-		if( ME==this )
+		// Disposal is delayed, so when a project is reloaded, a new Editor is already using these shared elements
+		if( ME==this ) {
+			App.ME.jCanvas.hide();
+			App.ME.jBody.off(".client");
 			ME = null;
+		}
 	}
 
 
@@ -2953,6 +3026,9 @@ class Editor extends Page {
 	var wasLocked : Bool = null;
 	override function update() {
 		super.update();
+
+		if( !cd.hasSetS("checkDiskChanges",1) )
+			checkDiskChanges();
 
 		if( camera.isAnimated() )
 			cursor.onMouseMove( getMouse() );

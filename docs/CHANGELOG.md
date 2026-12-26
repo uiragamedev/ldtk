@@ -7,6 +7,7 @@
 - On macOS, CTRL+Left click should now behave like Right Clicking for editing tools and open context menus
 - Added `ne`,`nw`,`se`,`sw` corners directions for `Level.__neighbours` in JSON
 - Added a command line tool, `ldtk-cli`, to inspect and edit levels from scripts (see `docs/CLI.md`)
+- LDtk now offers to reload a project when its files are modified by another program, and warns before overwriting them
 - Fixed backslashes being duplicated on each save in String and FilePath fields
 
 # 1.5.2
