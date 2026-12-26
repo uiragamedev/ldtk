@@ -78,6 +78,67 @@
 		},
 
 		{
+			"label": "Build and install macOS app",
+			"type": "shell",
+			"command": "./scripts/install-macos.sh",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": [],
+			"presentation": {
+				"reveal": "always",
+				"panel": "dedicated",
+				"clear": true
+			}
+		},
+
+		{
+			"label": "Link ldtk-cli command",
+			"type": "shell",
+			"command": "if [ -w /Applications ]; then D=/Applications; else D=\"$HOME/Applications\"; fi; C=\"$D/LDtk.app/Contents/extraFiles/cli/ldtk-cli\"; test -x \"$C\" || { echo \"Not found: $C. Install the macOS app first.\"; exit 1; }; mkdir -p ~/.local/bin && ln -sf \"$C\" ~/.local/bin/ldtk-cli && echo \"Linked ~/.local/bin/ldtk-cli\"",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": [],
+			"presentation": {
+				"reveal": "always",
+				"panel": "shared",
+				"clear": false
+			}
+		},
+
+		{
+			"label": "Install Claude Code skill",
+			"type": "shell",
+			"command": "mkdir -p ~/.claude/skills && cp -r docs/claude-skill/ldtk-levels ~/.claude/skills/ && echo \"Installed ~/.claude/skills/ldtk-levels\"",
+			"options": {
+				"cwd": "${workspaceFolder}"
+			},
+			"problemMatcher": [],
+			"presentation": {
+				"reveal": "always",
+				"panel": "shared",
+				"clear": false
+			}
+		},
+
+		{
+			"label": "Install everything (app, ldtk-cli, skill)",
+			"dependsOn": [
+				"Build and install macOS app",
+				"Link ldtk-cli command",
+				"Install Claude Code skill"
+			],
+			"dependsOrder": "sequence",
+			"problemMatcher": [],
+			"presentation": {
+				"reveal": "always",
+				"panel": "shared",
+				"clear": false
+			}
+		},
+
+		{
 			"type": "haxe",
 			"args": "active configuration",
 			"problemMatcher": [
